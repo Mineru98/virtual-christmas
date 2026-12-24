@@ -3,6 +3,19 @@ import type { LinkStatus, Message } from '../src/net/messages';
 import { openRelay } from '../src/net/relay';
 import type { Transport } from '../src/net/transport';
 
+// 가짜 시간은 바로 지나가지만 암호화에는 실제 시간이 걸려서, 느린 컴퓨터에서는 결과가 달라진다.
+// 그래서 여기에서는 잠그지 않고 보낸다. 암호화는 link.test.ts에서 따로 확인한다.
+vi.mock('../src/net/mqtt', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/net/mqtt')>()),
+  Seal: {
+    create: async () => ({
+      topic: 'vc/test',
+      lock: async (value: unknown) => new TextEncoder().encode(JSON.stringify(value)),
+      unlock: async (bytes: Uint8Array) => JSON.parse(new TextDecoder().decode(bytes)) as unknown,
+    }),
+  },
+}));
+
 const invite = { room: 'room123456', secret: 'secret' };
 const pose: Message = { t: 'pose', d: [1, 2, 0, 0, 0, 0] };
 
@@ -63,14 +76,7 @@ describe('우회 연결', () => {
     opened.push(transport);
     return { transport, seen, received };
   };
-  // 암호화는 실제 비동기 작업이므로 가짜 시간을 조금씩 넘기면서 기다린다.
-  const pass = async (ms: number) => {
-    for (let t = 0; t < ms; t += 250) {
-      await vi.advanceTimersByTimeAsync(250);
-      await new Promise((resolve) => setImmediate(resolve));
-      await new Promise((resolve) => setImmediate(resolve));
-    }
-  };
+  const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
