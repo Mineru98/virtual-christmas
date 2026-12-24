@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.omc/
+.DS_Store
+*.log
+*.blend1
+__pycache__/
+
+# 스크립트로 다시 만들 수 있는 용량이 큰 모델링 파일
+assets-src/blender/*.blend
+assets-src/blender/textures/
+assets-src/export/
+assets-src/bakes/
+assets-src/previews/
